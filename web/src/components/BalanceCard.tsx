@@ -14,7 +14,6 @@ export default function BalanceCard({
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     fetchBalances(publicKey)
       .then((b) => active && setBalances(b))
       .catch(() => active && setBalances(null))

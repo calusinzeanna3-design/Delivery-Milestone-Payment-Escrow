@@ -1,41 +1,72 @@
-# Your Project
-
-Fill this in as you build. It doubles as your **submission README**, and it maps
-directly to how projects are judged (meaningful Stellar use, real problem,
-working demo).
+# Delivery Milestone Payment Escrow
 
 ## Idea
-- **Track:** Remittance / Financial Inclusion / DeFi & RWA / AI / Social Impact / Open
-- **Idea # (from the 300-ideas list, if any):**
-- **One-liner:**
+
+- **Track:** Financial Inclusion / Social Impact / Open
+- **One-liner:** Small businesses lock courier payment in Stellar escrow and
+  release it only after delivery milestones and final confirmation.
 
 ## Problem
-Who has this problem, and why does it matter? (A clear Philippines remittance /
-payments / financial-inclusion angle scores well.)
 
-## How it uses Stellar
-Which Stellar pieces are **core** (not cosmetic)? e.g. payments, trustlines,
-path payments, claimable balances, a Soroban contract, anchors (SEP-24/31),
-Soroswap/Blend/Reflector. Stellar must be central to the product.
+Small businesses and independent couriers often rely on informal payment
+agreements. Couriers risk completing work without payment, while businesses
+risk paying before delivery is complete. Existing cash and bank-transfer flows
+do not provide a neutral, programmable escrow with an auditable delivery
+timeline.
 
-## What works in the demo
-- [ ] Connect wallet (Freighter, testnet)
-- [ ] Core flow runs end-to-end on testnet
-- [ ] _(your headline feature here)_
+## How It Uses Stellar
 
-## Setup / run
-How a judge runs it locally:
-- Network: **testnet**
-- `cd web && npm install && npm run dev`
-- Contract (if used): `.\scripts\deploy.ps1`, then set `NEXT_PUBLIC_CONTRACT_ID`
-- Any other env vars / steps:
+- Soroban enforces delivery roles, milestones, release, and refunds.
+- The Stellar Asset Contract holds and transfers the escrowed asset.
+- Freighter signs every role-authorized state change.
+- Stellar RPC simulates, submits, confirms, and reads contract transactions.
+- Contract events provide the basis for future delivery dashboards and
+  notifications.
 
-## Demo
-- 2–4 min video link (show the core flow working on testnet):
-- Public repo link:
+Stellar is the payment and trust layer rather than a cosmetic integration.
 
-## Submission checklist
-- [ ] Public GitHub repo with a license (this scaffold ships MIT — update `LICENSE`)
-- [ ] README explains problem, Stellar usage, and setup
-- [ ] Demo video (2–4 min)
-- [ ] Submitted via the workshop's official GitHub issue template
+## What Works
+
+- [x] Connect Freighter on testnet.
+- [x] Create a delivery.
+- [x] Fund escrow with a Stellar asset.
+- [x] Report picked up, in transit, and delivered.
+- [x] Release payment through customer confirmation.
+- [x] Execute deadline-based refunds.
+- [x] Verify exact balance movement and terminal state on testnet.
+- [x] Hash private metadata and evidence before writing commitments on-chain.
+
+## Testnet
+
+- Escrow:
+  `CBC4QO34G3CUYJCETX34EKCBY2AIXSY3Y2ANRQQ75DKHXTXEFVYHPTLO`
+- Native XLM SAC:
+  `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
+
+## Setup
+
+```powershell
+cargo test -p delivery-escrow
+
+cd web
+npm.cmd ci
+npm.cmd run dev
+```
+
+Deploy a new instance:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+  -File scripts\deploy.ps1 `
+  -Identity delivery-escrow-demo `
+  -Asset native
+```
+
+## Remaining Product Work
+
+- Event index and role-based delivery lists.
+- Encrypted evidence file storage.
+- Notifications and confirmation links.
+- Dispute and arbitration workflow.
+- Passkey onboarding and sponsored fees.
+- USDC mainnet asset review and production RPC configuration.

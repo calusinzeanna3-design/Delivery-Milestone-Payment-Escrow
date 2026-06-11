@@ -1,134 +1,146 @@
-# StellarX Workshop Starter
+# Delivery Milestone Payment Escrow
 
-A ready-to-run scaffold for the **StellarX PH workshop @ PUP QC**. It gives you a
-working Stellar app on **testnet** so you can spend the workshop bending it toward
-your own idea instead of fighting setup.
+A Stellar testnet application where a business locks courier payment in a
+Soroban contract. The courier reports pickup, transit, and delivery milestones.
+The customer or designated verifier releases payment after delivery.
 
-It covers **both** workshop tracks:
+## Implemented
 
-- **Fullstack payments** — a Next.js app: connect Freighter → fund via Friendbot →
-  view XLM/USDC balances → send a payment → confirm on-chain.
-- **Soroban smart contract** — a small Rust contract (a *Savings Goal* tracker)
-  you build, test, deploy with the Stellar CLI, and call from the same frontend.
+- Soroban delivery escrow contract.
+- Atomic constructor configuration.
+- Stellar Asset Contract custody and transfers.
+- `create_delivery`, `fund`, `update_milestone`, `release`, and `refund`.
+- Sequential milestone state machine.
+- Customer or verifier confirmation.
+- Deadline-based refunds.
+- Persistent delivery storage with TTL extension.
+- Contract events for creation, funding, milestones, release, and refund.
+- Freighter wallet integration.
+- Next.js workflows for every contract action.
+- SHA-256 metadata and evidence commitments.
+- Bigint-safe 7-decimal token amount handling.
+- Windows and Unix deployment scripts.
+- 17 Soroban contract tests.
 
+The current deployment uses the native XLM SAC for the easiest testnet demo.
+The same contract accepts a USDC SAC address during deployment.
+
+## Testnet Deployment
+
+```text
+Escrow contract:
+CBC4QO34G3CUYJCETX34EKCBY2AIXSY3Y2ANRQQ75DKHXTXEFVYHPTLO
+
+Native XLM SAC:
+CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
 ```
-.
-├── web/                      # Next.js 16 + TypeScript + Tailwind frontend
-├── contracts/savings-goal/   # Rust Soroban contract (init / contribute / get_state)
-├── scripts/                  # deploy.ps1 (Windows) / deploy.sh
-├── Cargo.toml                # Rust workspace
-└── CLAUDE.md                 # stack notes + Stellar gotchas (read this!)
-```
+
+The previous non-constructor deployment remains on testnet for historical smoke
+testing but is not used by the application.
 
 ## Prerequisites
 
-From the [workshop setup checklist](https://stellar-pup-qc-may-2026-checklist.vercel.app/):
+- Node.js 20 or newer.
+- Rust and `wasm32v1-none`.
+- Stellar CLI.
+- Freighter configured for testnet.
 
-- **Node.js 20+** and **npm** — for the frontend.
-- **Freighter** browser extension — create a wallet, switch it to **Test Net**.
-- For the contract track: **Rust**, the `wasm32v1-none` target, and the **Stellar CLI**.
-
-You can run the **payments demo with just Node + Freighter** — Rust/CLI are only
-needed to deploy the Soroban contract.
-
-### Install the contract toolchain (Windows)
-
-Install Rust and the Stellar CLI:
-
-```powershell
-winget install --id Rustlang.Rustup -e --accept-source-agreements --accept-package-agreements
-winget install --id Stellar.StellarCLI -e --accept-source-agreements --accept-package-agreements
-```
-
-Then **open a new terminal** (so `cargo`/`stellar` land on PATH) and give Rust a
-working linker — pick one:
-
-**Easiest — GNU toolchain** (no admin, no large download):
-
-```powershell
-rustup default stable-x86_64-pc-windows-gnu
-rustup target add wasm32v1-none
-```
-
-**Or MSVC** (matches Stellar's docs): install the **Visual C++ Build Tools** (the
-"Desktop development with C++" workload), then:
+Install the Rust target:
 
 ```powershell
 rustup target add wasm32v1-none
 ```
 
-> If `cargo` fails with *"linker `link.exe` not found"*, you skipped the step
-> above — use the GNU toolchain or install the Build Tools.
-
-On macOS/Linux: install Rust from <https://rustup.rs>, run
-`rustup target add wasm32v1-none`, and install the Stellar CLI
-(`brew install stellar-cli`).
-
-## 1. Run the frontend (the part that demos immediately)
+## Run Locally
 
 ```powershell
 cd web
-npm install        # already run if you scaffolded via this repo
-npm run dev
+npm.cmd ci
+npm.cmd run dev
 ```
 
-Open <http://localhost:3000>, then:
+Open `http://localhost:3000`.
 
-1. **Connect Freighter** (approve in the extension; make sure it's on Test Net).
-2. **Fund with Friendbot** — your XLM balance jumps to ~10,000.
-3. **Send a payment** to another *existing, funded* testnet account
-   (create one at <https://laboratory.stellar.org/#account-creator?network=test>).
-4. Watch the status go Building → Signing → Submitting → Confirming → Success,
-   then open the **Stellar Expert** link to see it on-chain.
+The deployment script writes these values to `web/.env.local`:
 
-`web/.env.local` is pre-filled with testnet config. `NEXT_PUBLIC_CONTRACT_ID` is
-left empty — the Savings Goal panel shows deploy instructions until you set it.
+```text
+NEXT_PUBLIC_ESCROW_CONTRACT_ID=
+NEXT_PUBLIC_PAYMENT_TOKEN_CONTRACT_ID=
+NEXT_PUBLIC_PAYMENT_ASSET=
+```
 
-## 2. Build, test & deploy the Soroban contract
+## Build and Test
 
 ```powershell
-# from the repo root
-cargo test                 # runs the contract unit tests (no network needed)
+cargo test -p delivery-escrow
+cargo clippy -p delivery-escrow --all-targets -- -D warnings
+stellar contract build --package delivery-escrow
 
-# deploy to testnet + auto-wire the contract ID into web/.env.local
-.\scripts\deploy.ps1       # macOS/Linux:  ./scripts/deploy.sh
+cd web
+npm.cmd run lint
+npm.cmd run build
 ```
 
-The deploy script will: create+fund a testnet identity (if needed), run
-`stellar contract build`, deploy, initialise the goal (target `1000`), and write
-`NEXT_PUBLIC_CONTRACT_ID` into `web/.env.local`. **Restart `npm run dev`** and the
-**Savings Goal** panel goes live: it reads on-chain progress and lets a connected
-wallet `contribute` (a real signed Soroban transaction).
+## Deploy
 
-### The contract (`contracts/savings-goal/src/lib.rs`)
+Deploy with native XLM:
 
-| Function | Purpose |
-|---|---|
-| `init(target: i128)` | Set the savings target (once). |
-| `contribute(amount: i128) -> i128` | Add to the saved total; returns the new total. |
-| `get_state() -> State` | Read `{ saved, target }`. |
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+  -File scripts\deploy.ps1 `
+  -Identity delivery-escrow-demo `
+  -Asset native
+```
 
-It uses plain integer state (no token transfers) so it's bulletproof in a live
-demo. To make it move real money, swap `contribute` to call the XLM/USDC SAC
-`transfer` and store per-user contributions — see CLAUDE.md for the SAC addresses.
+Deploy with a classic Stellar asset:
 
-## 3. Make it your idea
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+  -File scripts\deploy.ps1 `
+  -Identity delivery-escrow-demo `
+  -Asset "USDC:G..."
+```
 
-This is your *starting point*, not the answer. Pick an idea + track from the
-workshop's 300-ideas list (Philippines remittance / payments / financial
-inclusion themes score well), then reshape the components and the contract.
-Good extension paths: transaction history from Horizon, USDC trustline + send,
-a swap via Soroswap, a price feed via Reflector.
+On macOS or Linux:
 
-For a fully worked example built on this scaffold, see the **Paluwagan** app in
-`..\Stellar-Workshop-PUP-May-2026-EXAMPLE`.
+```bash
+./scripts/deploy.sh delivery-escrow-demo native
+```
 
-## Troubleshooting
+Deployment resolves the asset's deterministic SAC ID, builds the WASM, deploys
+the escrow with constructor arguments, and updates `web/.env.local`.
 
-- **Freighter "not detected"** — install it, reload the page, and confirm it's unlocked.
-- **Payment fails `op_no_destination`** — fund the destination account first.
-- **`tx_bad_auth`** — wrong network passphrase; this app uses `Networks.TESTNET`.
-- **Contract panel can't read state** — make sure you deployed *and* ran `init`,
-  and that `NEXT_PUBLIC_CONTRACT_ID` is set, then restart the dev server.
+## Contract Policy
 
-See **CLAUDE.md** for the full list of Stellar gotchas.
+```text
+Created
+  -> Funded
+  -> PickedUp
+  -> InTransit
+  -> DeliveredPendingConfirmation
+  -> Released
+```
+
+- Only the business creates, funds, and requests eligible refunds.
+- Only the assigned courier advances milestones.
+- Only the customer or verifier releases payment.
+- A funded delivery can be refunded after the pickup deadline if pickup never
+  occurred.
+- Picked-up or in-transit deliveries can be refunded after `refund_after`.
+- Delivered, released, and refunded deliveries cannot be unilaterally refunded.
+
+## Repository
+
+```text
+contracts/delivery-escrow/  Soroban contract and tests
+web/                        Next.js application
+scripts/                    Testnet deployment scripts
+IMPLEMENTATION_PLAN.md      Complete architecture and roadmap
+```
+
+## Deferred Work
+
+The MVP does not yet include a database-backed event indexer, object storage for
+evidence files, notifications, passkey accounts, fee sponsorship, disputes,
+partial milestone payouts, or mainnet operations. These remain documented in
+`IMPLEMENTATION_PLAN.md`.

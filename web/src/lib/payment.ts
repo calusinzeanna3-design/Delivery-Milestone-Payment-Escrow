@@ -3,6 +3,7 @@ import {
   Operation,
   Asset,
   BASE_FEE,
+  rpc,
 } from '@stellar/stellar-sdk';
 import { server, NETWORK_PASSPHRASE, USDC_ISSUER } from './stellar';
 
@@ -46,12 +47,14 @@ export async function submitSignedXDR(signedXdr: string): Promise<string> {
  * Poll until the transaction reaches finality.
  * `sendTransaction` returning PENDING is NOT success — you must poll.
  */
-export async function pollTransaction(hash: string): Promise<void> {
+export async function pollTransaction(
+  hash: string,
+): Promise<rpc.Api.GetSuccessfulTransactionResponse> {
   for (let i = 0; i < 60; i++) {
     await new Promise((r) => setTimeout(r, 1000));
     const res = await server.getTransaction(hash);
     if (res.status !== 'NOT_FOUND') {
-      if (res.status === 'SUCCESS') return;
+      if (res.status === 'SUCCESS') return res;
       throw new Error(`Transaction ${res.status}`);
     }
   }
