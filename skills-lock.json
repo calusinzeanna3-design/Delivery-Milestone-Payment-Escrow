@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "agentic-payments": {
+      "source": "stellar/stellar-dev-skill",
+      "sourceType": "github",
+      "skillPath": "skills/agentic-payments/SKILL.md",
+      "computedHash": "0a2495bd73f67bc9dfb704d108af52a2449710fa9ace68b5fd1326ab09a4ef8b"
+    }
+  }
+}
